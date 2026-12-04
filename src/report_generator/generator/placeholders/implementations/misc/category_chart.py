@@ -527,7 +527,7 @@ class EolDeactivatedSystemsChartPlaceholder(_AbstractCategoryChartPlaceholder):
 
 
 class UsersLastLoginChartPlaceholder(_AbstractCategoryChartPlaceholder):
-    """Chart showing the distribution in time of the last login of the users stratified by user role."""
+    """Chart showing the distribution in time of the last login of the users stratified by admin and non-admin users."""
 
     key = "USERS_LAST_LOGIN_CHART"
 
@@ -540,13 +540,10 @@ class UsersLastLoginChartPlaceholder(_AbstractCategoryChartPlaceholder):
         buckets = [7, 30, 90, 365]
         try:
             days_admin = sigrid_hygiene_portfolio_data.get_last_access_time_users(
-                role="ADMIN"
-            )
-            days_maintainer = sigrid_hygiene_portfolio_data.get_last_access_time_users(
-                role="MAINTAINER"
+                is_admin=True
             )
             days_user = sigrid_hygiene_portfolio_data.get_last_access_time_users(
-                role="USER"
+                is_admin=False
             )
         except sigrid_api.SigridAccessDeniedError:
             logging.warning(
@@ -555,17 +552,16 @@ class UsersLastLoginChartPlaceholder(_AbstractCategoryChartPlaceholder):
                 "Administrator role is required to access user data."
             )
             empty_series = [0] * (len(buckets) + 2)
-            return [empty_series.copy(), empty_series.copy(), empty_series.copy()]
+            return [empty_series.copy(), empty_series.copy()]
 
         return [
             formatters.split_days_into_buckets(days_admin, buckets=buckets),
-            formatters.split_days_into_buckets(days_maintainer, buckets=buckets),
             formatters.split_days_into_buckets(days_user, buckets=buckets),
         ]
 
     @classmethod
     def series_names(cls):
-        return ["Admin", "Maintainer", "User"]
+        return ["Admin", "User"]
 
     @classmethod
     def axis_label(cls):

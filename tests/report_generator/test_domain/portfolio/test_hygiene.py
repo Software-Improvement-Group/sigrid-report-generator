@@ -15,10 +15,8 @@
 from datetime import datetime, timedelta
 from unittest.mock import patch
 
-import pytest
 from freezegun import freeze_time
 
-from report_generator.generator.context import sigrid_api
 from report_generator.generator.domain.portfolio.sigrid_hygiene_portfolio import (
     sigrid_hygiene_portfolio_data,
 )
@@ -162,53 +160,23 @@ class TestSigridHygienePortfolioData:
         mock_api.get_users.return_value = {
             "users": [
                 {
-                    "role": "ADMIN",
+                    "isAdmin": True,
                     "lastLoginAt": (datetime.now() - timedelta(days=5)).isoformat(),
-                },  # <7 days
+                },
                 {
-                    "role": "MAINTAINER",
-                    "lastLoginAt": (datetime.now() - timedelta(days=40)).isoformat(),
-                },  # ~40 days
-                {
-                    "role": "USER",
+                    "isAdmin": False,
                     "lastLoginAt": (datetime.now() - timedelta(days=420)).isoformat(),
-                },  # >365 days
+                },
+                {"isAdmin": False, "lastLoginAt": None},
             ]
         }
 
-        # Result admin: [5]
-        result_admin = sigrid_hygiene_portfolio_data.get_last_access_time_users(
-            role="ADMIN"
-        )
-        assert len(result_admin) == 1
-        assert 5 in result_admin
-
-        # Result maintainer: [40]
-        result_maintainer = sigrid_hygiene_portfolio_data.get_last_access_time_users(
-            role="MAINTAINER"
-        )
-        assert len(result_maintainer) == 1
-        assert 40 in result_maintainer
-
-        # Result user: [420]
+        assert sigrid_hygiene_portfolio_data.get_last_access_time_users(
+            is_admin=True
+        ) == [5]
         result_user = sigrid_hygiene_portfolio_data.get_last_access_time_users(
-            role="USER"
+            is_admin=False
         )
-        assert len(result_user) == 1
-        assert 420 in result_user
-
-        # Result default value (role = user): [420]
-        result_default = sigrid_hygiene_portfolio_data.get_last_access_time_users()
-        assert result_default == result_user
-
-
-@patch(
-    "report_generator.generator.domain.portfolio.sigrid_hygiene_portfolio.sigrid_api.get_users"
-)
-def test_missing_role_field_raises_access_denied(mock_get_users):
-    mock_get_users.return_value = {
-        "users": [{"lastLoginAt": datetime.now().isoformat()}]
-    }
-
-    with pytest.raises(sigrid_api.SigridAccessDeniedError):
-        sigrid_hygiene_portfolio_data.get_last_access_time_users(role="ADMIN")
+        assert result_user == [420]
+        # Default is non-admin users
+        assert sigrid_hygiene_portfolio_data.get_last_access_time_users() == result_user

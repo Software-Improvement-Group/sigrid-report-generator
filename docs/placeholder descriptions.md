@@ -359,7 +359,7 @@ To use these placeholders, rename the chart shape in the Selection Pane to match
 | `TECHNICAL_DEBT_SYSTEMS_CHART`                          | PPTX       |                                                                                                                            |
 | `TECHNOLOGY_CHART`                                      | PPTX       | Chart with volume (in % of person months of code) per technology.                                                          |
 | `TEST_CODE_RATIO_CHART`                                 | PPTX       | Pie chart with volume and % of test code per technology, colored in line with the SIG test code benchmark.                 |
-| `USERS_LAST_LOGIN_CHART`                                | PPTX       | Chart showing the distribution in time of the last login of the users stratified by user role.                             |
+| `USERS_LAST_LOGIN_CHART`                                | PPTX       | Chart showing the distribution in time of the last login of the users stratified by admin and non-admin users.                             |
 
 ## Dynamic Table Placeholders
 
