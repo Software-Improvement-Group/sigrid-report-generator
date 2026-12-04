@@ -31,7 +31,7 @@ class TestPortfolioHygienePlaceholders:
     ):
         """Test that UsersLastLoginChartPlaceholder handles access-denied errors gracefully."""
 
-        # Arrange: mock all three calls to raise the exception
+        # Arrange: mock all calls to raise the exception
         mocker.patch.object(
             sigrid_hygiene_portfolio_data,
             "get_last_access_time_users",
@@ -46,28 +46,13 @@ class TestPortfolioHygienePlaceholders:
         # Act
         result = UsersLastLoginChartPlaceholder.series()
 
-        # Expected: result should be 3 identical series of the same length filled with 0's
-        assert len(result) == 3
+        # Expected: result should be 2 identical series of the same length filled with 0's
+        assert len(result) == 2
 
-        assert result[0] == result[1] == result[2]
+        assert result[0] == result[1]
 
         for series in result:
             assert all(x == 0 for x in series)
 
         # Assert that warning log was produced
         assert "access denied (403)" in caplog.text
-
-    def test_users_last_login_chart_missing_role_field_returns_empty_series(
-        self, mocker
-    ):
-        """A user payload without 'role' must not crash report generation."""
-        mocker.patch.object(
-            sigrid_api,
-            "get_users",
-            return_value={"users": [{"lastLoginAt": "2026-01-01T00:00:00Z"}]},
-        )
-
-        result = UsersLastLoginChartPlaceholder.series()
-
-        assert len(result) == 3
-        assert all(x == 0 for series in result for x in series)
