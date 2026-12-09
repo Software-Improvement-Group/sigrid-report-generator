@@ -14,6 +14,7 @@
 from functools import lru_cache
 
 from report_generator.generator.context import sigrid_api
+from report_generator.generator.domain.shared.errors import NoDataAvailableError
 from report_generator.generator.domain.system.maintainability import (
     maintainability_data,
 )
@@ -46,11 +47,8 @@ class RefactoringCandidatesData:
             else []
         )
         if not candidates:
-            reason = f"No {metric} refactoring candidates for technology {tech_index}"
-            raise sigrid_api.SigridAPIRequestFailedError(
-                "get_maintainability_refactoring_candidates",
-                message=reason,
-                api_message=reason,
+            raise NoDataAvailableError(
+                f"No {metric} refactoring candidates for technology {tech_index}"
             )
         return candidates
 
