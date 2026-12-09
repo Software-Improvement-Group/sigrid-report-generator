@@ -283,14 +283,15 @@ class TestSigridAPI:
         sigrid_api._request.cache_clear()
         sigrid_api.reset_context()
 
-    def test_verify_access_ignores_other_failures(self):
+    def test_verify_access_raises_on_other_failures(self):
         sigrid_api.reset_context()
         config._bearer_token = "eyTesttoken12345678"
         config._customer = "my-customer"
 
         with patch("requests.request", return_value=self._patch_http_status(404)):
             sigrid_api._request.cache_clear()
-            sigrid_api.verify_access()  # must not raise
+            with pytest.raises(sigrid_api.SigridAPIRequestFailedError):
+                sigrid_api.verify_access()
 
         sigrid_api._request.cache_clear()
         sigrid_api.reset_context()

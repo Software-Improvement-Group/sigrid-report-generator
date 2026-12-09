@@ -204,13 +204,9 @@ def get_portfolio_metadata(hide_deactivated: bool = True):
 
 
 def verify_access() -> None:
-    """Fail fast when the token or customer is rejected (401/403), before generating anything.
-    Once this passes, a later empty response means the system has no data, not a bad token.
-    Other failures are ignored here: they only affect the placeholders that need them."""
-    try:
-        get_customer_metadata()
-    except SigridAPIRequestFailedError:
-        logging.debug("Access check inconclusive; continuing with report generation.")
+    """Fail fast when the token or customer is rejected, before generating anything.
+    Once this passes, a later empty response means the system has no data, not a bad token."""
+    get_customer_metadata()
 
 
 @_sigrid_api_request(critical=True)
