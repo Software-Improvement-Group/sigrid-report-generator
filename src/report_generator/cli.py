@@ -160,6 +160,7 @@ def run(_, **kwargs):
     _record_usage_statistics(config.layout, config.customer)
 
     try:
+        sigrid_api.verify_access()
         if config.template:
             ReportGenerator(config.template.name).generate(config.out_file)
         else:

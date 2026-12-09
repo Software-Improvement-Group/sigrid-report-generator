@@ -62,6 +62,31 @@ class TestCLIVersion:
         )
 
 
+class TestCLIAccessCheck:
+    @patch("report_generator.cli.presets")
+    @patch("report_generator.cli.sigrid_api")
+    def test_rejected_token_aborts_before_generating(
+        self, mock_sigrid_api, mock_presets
+    ):
+        os.environ["SIGRID_REPORT_GENERATOR_RECORD_USAGE"] = "0"
+
+        class _TokenInvalidError(Exception):
+            pass
+
+        mock_sigrid_api.SigridTokenInvalidError = _TokenInvalidError
+        mock_sigrid_api.SigridAccessDeniedError = type("_Denied", (Exception,), {})
+        mock_sigrid_api.verify_access.side_effect = _TokenInvalidError("bad token")
+
+        result = CliRunner().invoke(
+            run_cli,
+            ["--customer", "test-customer", "--layout", "portfolio-change"],
+        )
+
+        assert result.exit_code != 0
+        assert "bad token" in result.output
+        mock_presets.run.assert_not_called()
+
+
 class TestCLIParameters:
     """Test cases for CLI parameter validation."""
 
