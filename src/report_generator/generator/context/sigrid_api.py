@@ -24,6 +24,7 @@ from report_generator.generator.context.config import (
     _check_context,
     _test_sigrid_token,  # noqa: F401
     get_period,
+    get_system,  # noqa: F401
     reset_context,  # noqa: F401
     set_context,  # noqa: F401
 )

@@ -17,7 +17,9 @@ from typing import ClassVar
 
 from report_generator.generator.context import sigrid_api
 
-from .maintainability import maintainability_data
+
+def _format_system_name(name: str) -> str:
+    return name.upper() if len(name) <= 3 else name.capitalize()
 
 
 class SystemMetadata:
@@ -41,7 +43,7 @@ class SystemMetadata:
     }
 
     _fallbacks: ClassVar[dict[str, Callable[[], str]]] = {
-        "display_name": lambda: maintainability_data.system_name
+        "display_name": lambda: _format_system_name(sigrid_api.get_system())
     }
 
     @cached_property
