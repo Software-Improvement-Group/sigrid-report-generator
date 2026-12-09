@@ -93,6 +93,12 @@ def get_customer() -> str:
     return _customer
 
 
+def get_system() -> str:
+    if _system is None:
+        raise ValueError("System not set. Call set_context() first.")
+    return _system
+
+
 def get_period() -> tuple[str, str]:
     if _period is None:
         raise Exception("Reporting period not defined")
