@@ -15,7 +15,7 @@
 from datetime import datetime
 from functools import cached_property
 
-from report_generator.generator.context import config, sigrid_api
+from report_generator.generator.context import sigrid_api
 
 
 def _sort_and_aggregate_technology_data(tech_data):
@@ -163,19 +163,6 @@ class MaintainabilityData:
     def system_name(self):
         name = self.data["system"]
         return name.upper() if len(name) <= 3 else name.capitalize()
-
-    @cached_property
-    def customer_name(self):
-        try:
-            customer = self.data.get("customer")
-        except ValueError:
-            # self.data is unavailable when no system context is set (e.g. portfolio reports).
-            customer = None
-        if customer is not None:
-            return customer.capitalize()
-        # TODO: Temporary fix; this will be retrieved from an endpoint in the future.
-        name = config.get_customer()
-        return name.capitalize() if len(name) > 3 else name.upper()
 
     @cached_property
     def start_snapshot(self):

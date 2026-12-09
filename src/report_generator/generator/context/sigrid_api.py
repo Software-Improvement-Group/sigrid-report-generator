@@ -204,6 +204,12 @@ def get_portfolio_metadata(hide_deactivated: bool = True):
 
 
 @_sigrid_api_request(critical=True)
+def get_customer_metadata():
+    endpoint = f"{BASE_ANALYSIS_RESULTS_ENDPOINT}/portfolio-metadata/{config._customer}"
+    return _make_request(endpoint)
+
+
+@_sigrid_api_request(critical=True)
 def get_portfolio_maintainability():
     endpoint = f"{BASE_ANALYSIS_RESULTS_ENDPOINT}/maintainability/{config._customer}"
     return _make_request(endpoint)
