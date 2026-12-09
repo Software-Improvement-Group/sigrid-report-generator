@@ -177,6 +177,8 @@ def technology_summary(target_ratio, phaseout_ratio, phaseout_technologies):
 
 def arch_worst_metric_remark(arch_sp_ratings):
     sorted_metric_data = sort_metrics(arch_sp_ratings, list(ArchMetric))
+    if not sorted_metric_data:
+        return ""
 
     worst_metric = sorted_metric_data[0]
     if worst_metric[1] < 2.5:
@@ -186,6 +188,8 @@ def arch_worst_metric_remark(arch_sp_ratings):
 
 def arch_best_metric_remark(arch_sp_ratings):
     sorted_metric_data = sort_metrics(arch_sp_ratings, list(ArchMetric))
+    if not sorted_metric_data:
+        return None
 
     best_metric = sorted_metric_data[-1]
     if best_metric[1] > 3.5:
