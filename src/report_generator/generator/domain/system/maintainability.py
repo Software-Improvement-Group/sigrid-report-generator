@@ -172,11 +172,6 @@ class MaintainabilityData:
         return self.data.get("volumeInLoc", None)
 
     @cached_property
-    def system_name(self):
-        name = self.data["system"]
-        return name.upper() if len(name) <= 3 else name.capitalize()
-
-    @cached_property
     def start_snapshot(self):
         snapshots = list(self.snapshots_in_period)
         if len(snapshots) == 0:

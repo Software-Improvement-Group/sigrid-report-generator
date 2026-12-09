@@ -14,7 +14,6 @@
 
 from report_generator.generator.domain import (
     customer_metadata,
-    maintainability_data,
     system_metadata,
 )
 from report_generator.generator.utils.constants import metadata as metadata_constants
@@ -37,7 +36,7 @@ def customer_name():
 @text_placeholder()
 def system_full_name():
     """The full name of the system as defined in Sigrid."""
-    return maintainability_data.system_name
+    return system_metadata.display_name
 
 
 @text_placeholder()
