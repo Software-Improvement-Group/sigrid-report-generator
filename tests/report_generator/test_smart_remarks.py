@@ -18,11 +18,11 @@ class TestArchMetricRemarksWithoutRatings:
     def test_worst_remark_is_empty_when_no_metric_is_rated(self):
         assert smart_remarks.arch_worst_metric_remark({}) == ""
 
-    def test_best_remark_is_none_when_no_metric_is_rated(self):
-        assert smart_remarks.arch_best_metric_remark({}) is None
+    def test_best_remark_is_empty_when_no_metric_is_rated(self):
+        assert smart_remarks.arch_best_metric_remark({}) == ""
 
     def test_unrated_zero_metrics_are_ignored(self):
         zero_ratings = {"codeBreakdown": 0.0, "componentCoupling": 0.0}
 
         assert smart_remarks.arch_worst_metric_remark(zero_ratings) == ""
-        assert smart_remarks.arch_best_metric_remark(zero_ratings) is None
+        assert smart_remarks.arch_best_metric_remark(zero_ratings) == ""
