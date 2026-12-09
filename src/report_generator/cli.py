@@ -168,6 +168,7 @@ def run(_, **kwargs):
     except (
         sigrid_api.SigridAccessDeniedError,
         sigrid_api.SigridTokenInvalidError,
+        sigrid_api.SigridAPIRequestFailedError,
     ) as e:
         raise click.ClickException(str(e)) from e
 
