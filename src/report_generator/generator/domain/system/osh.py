@@ -17,6 +17,7 @@ from datetime import datetime
 from functools import cached_property, lru_cache
 
 from report_generator.generator.context import sigrid_api
+from report_generator.generator.domain.shared.errors import NoDataAvailableError
 from report_generator.generator.domain.shared.osh_base import (
     OSHMetricsBase,
     _find_cyclonedx_property_value,
@@ -39,9 +40,8 @@ class OSHData(OSHMetricsBase):
     def raw_data(self):
         findings = sigrid_api.get_osh_findings()
         if "components" not in findings:
-            raise sigrid_api.SigridAPIRequestFailedError(
-                "get_osh_findings",
-                message="No open-source health data available for this system",
+            raise NoDataAvailableError(
+                "No open-source health data available for this system"
             )
         return findings
 

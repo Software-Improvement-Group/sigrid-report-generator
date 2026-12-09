@@ -21,6 +21,7 @@ from pptx import Presentation
 from pptx.util import Inches
 
 from report_generator.generator.context.sigrid_api import SigridAPIRequestFailedError
+from report_generator.generator.domain.shared.errors import NoDataAvailableError
 from report_generator.generator.placeholders.implementations import placeholders
 from report_generator.generator.placeholders.implementations.base import (
     PARAMETER_TOKEN_PATTERN,
@@ -206,6 +207,16 @@ class TestSlideDeletionOnFailure:
         report = Report(presentation, ReportType.PRESENTATION)
 
         self._resolve(report, SigridAPIRequestFailedError("endpoint"))
+
+        assert len(list(presentation.slides)) == 1
+
+    def test_no_data_deletes_slide_in_presentation(self):
+        presentation = _presentation_with_slide_texts(
+            "slide with FAILING_KEY on it", "keep this slide"
+        )
+        report = Report(presentation, ReportType.PRESENTATION)
+
+        self._resolve(report, NoDataAvailableError("nothing to show"))
 
         assert len(list(presentation.slides)) == 1
 
