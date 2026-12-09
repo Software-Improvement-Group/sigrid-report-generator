@@ -160,6 +160,7 @@ def run(_, **kwargs):
     _record_usage_statistics(config.layout, config.customer)
 
     try:
+        sigrid_api.verify_access()
         if config.template:
             ReportGenerator(config.template.name).generate(config.out_file)
         else:
@@ -167,6 +168,7 @@ def run(_, **kwargs):
     except (
         sigrid_api.SigridAccessDeniedError,
         sigrid_api.SigridTokenInvalidError,
+        sigrid_api.SigridAPIRequestFailedError,
     ) as e:
         raise click.ClickException(str(e)) from e
 

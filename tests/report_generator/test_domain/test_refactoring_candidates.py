@@ -14,7 +14,7 @@
 
 import pytest
 
-from report_generator.generator.context.sigrid_api import SigridAPIRequestFailedError
+from report_generator.generator.domain.shared.errors import NoDataAvailableError
 from report_generator.generator.domain.system.maintainability import (
     maintainability_data,
 )
@@ -58,7 +58,7 @@ class TestGetCandidatesForTechnology:
     def test_raises_when_technology_has_no_candidates(self, mocker):
         _mock_sorted_tech(mocker, ["csharp", "java"])
         _mock_candidates(mocker, [{"technology": "csharp", "name": "Foo"}])
-        with pytest.raises(SigridAPIRequestFailedError):
+        with pytest.raises(NoDataAvailableError):
             refactoring_candidates_data.get_candidates_for_technology(
                 MaintMetric.UNIT_SIZE, 2
             )
@@ -66,7 +66,7 @@ class TestGetCandidatesForTechnology:
     def test_raises_for_out_of_range_index(self, mocker):
         _mock_sorted_tech(mocker, ["csharp"])
         _mock_candidates(mocker, [{"technology": "csharp", "name": "Foo"}])
-        with pytest.raises(SigridAPIRequestFailedError):
+        with pytest.raises(NoDataAvailableError):
             refactoring_candidates_data.get_candidates_for_technology(
                 MaintMetric.UNIT_SIZE, 5
             )
@@ -74,7 +74,7 @@ class TestGetCandidatesForTechnology:
     def test_raises_for_others(self, mocker):
         _mock_sorted_tech(mocker, ["others"])
         _mock_candidates(mocker, [{"technology": "others", "name": "Foo"}])
-        with pytest.raises(SigridAPIRequestFailedError):
+        with pytest.raises(NoDataAvailableError):
             refactoring_candidates_data.get_candidates_for_technology(
                 MaintMetric.UNIT_SIZE, 1
             )

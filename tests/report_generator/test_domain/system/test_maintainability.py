@@ -13,10 +13,52 @@
 #  limitations under the License.
 
 
+from unittest.mock import patch
+
+import pytest
+
+from report_generator.generator.domain.shared.errors import NoDataAvailableError
+
 # noinspection PyProtectedMember
 from report_generator.generator.domain.system.maintainability import (
+    MaintainabilityData,
     _sort_and_aggregate_technology_data,
 )
+
+
+def _api_response(maintainability, volume_in_person_months):
+    return {
+        "maintainability": maintainability,
+        "volumeInPersonMonths": volume_in_person_months,
+        "volumeInLoc": 50,
+    }
+
+
+class TestNoMaintainabilityData:
+    @pytest.mark.parametrize(
+        "response",
+        [
+            _api_response(0, 0),  # as returned for a system without a rating
+            _api_response(None, 0),
+            _api_response(3.5, 0),
+            _api_response(0, 10.0),
+        ],
+    )
+    def test_system_without_rating_or_volume_raises_no_data(self, response):
+        with patch(
+            "report_generator.generator.context.sigrid_api.get_maintainability_ratings",
+            return_value=response,
+        ):
+            with pytest.raises(NoDataAvailableError):
+                _ = MaintainabilityData().data
+
+    def test_rated_system_with_volume_returns_data(self):
+        response = _api_response(3.5, 10.0)
+        with patch(
+            "report_generator.generator.context.sigrid_api.get_maintainability_ratings",
+            return_value=response,
+        ):
+            assert MaintainabilityData().data == response
 
 
 class TestDataModels:

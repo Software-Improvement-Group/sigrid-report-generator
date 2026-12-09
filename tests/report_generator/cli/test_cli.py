@@ -62,6 +62,40 @@ class TestCLIVersion:
         )
 
 
+class TestCLIAccessCheck:
+    @pytest.mark.parametrize(
+        "error_name",
+        [
+            "SigridTokenInvalidError",
+            "SigridAccessDeniedError",
+            "SigridAPIRequestFailedError",
+        ],
+    )
+    @patch("report_generator.cli.presets")
+    @patch("report_generator.cli.sigrid_api")
+    def test_failed_access_check_aborts_with_clean_error(
+        self, mock_sigrid_api, mock_presets, error_name
+    ):
+        os.environ["SIGRID_REPORT_GENERATOR_RECORD_USAGE"] = "0"
+        for name in (
+            "SigridTokenInvalidError",
+            "SigridAccessDeniedError",
+            "SigridAPIRequestFailedError",
+        ):
+            setattr(mock_sigrid_api, name, type(name, (Exception,), {}))
+        error = getattr(mock_sigrid_api, error_name)("access check failed")
+        mock_sigrid_api.verify_access.side_effect = error
+
+        result = CliRunner().invoke(
+            run_cli,
+            ["--customer", "test-customer", "--layout", "portfolio-change"],
+        )
+
+        assert result.exit_code == 1
+        assert "access check failed" in result.output
+        mock_presets.run.assert_not_called()
+
+
 class TestCLIParameters:
     """Test cases for CLI parameter validation."""
 

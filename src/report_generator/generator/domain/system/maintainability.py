@@ -15,7 +15,8 @@
 from datetime import datetime
 from functools import cached_property
 
-from report_generator.generator.context import config, sigrid_api
+from report_generator.generator.context import sigrid_api
+from report_generator.generator.domain.shared.errors import NoDataAvailableError
 
 
 def _sort_and_aggregate_technology_data(tech_data):
@@ -73,10 +74,21 @@ def _worst_tech_risk(risks):
         return "TARGET"
 
 
+def _has_maintainability_data(data: dict) -> bool:
+    """Sigrid reports a system without a rating (e.g. too little analysed code) as a valid
+    response with a rating and volume of 0, not as an error."""
+    return bool(data.get("maintainability")) and bool(data.get("volumeInPersonMonths"))
+
+
 class MaintainabilityData:
     @cached_property
     def data(self):
-        return sigrid_api.get_maintainability_ratings()
+        data = sigrid_api.get_maintainability_ratings()
+        if not _has_maintainability_data(data):
+            raise NoDataAvailableError(
+                "No maintainability data available for this system"
+            )
+        return data
 
     @cached_property
     def period(self):
@@ -165,23 +177,10 @@ class MaintainabilityData:
         return name.upper() if len(name) <= 3 else name.capitalize()
 
     @cached_property
-    def customer_name(self):
-        try:
-            customer = self.data.get("customer")
-        except ValueError:
-            # self.data is unavailable when no system context is set (e.g. portfolio reports).
-            customer = None
-        if customer is not None:
-            return customer.capitalize()
-        # TODO: Temporary fix; this will be retrieved from an endpoint in the future.
-        name = config.get_customer()
-        return name.capitalize() if len(name) > 3 else name.upper()
-
-    @cached_property
     def start_snapshot(self):
         snapshots = list(self.snapshots_in_period)
         if len(snapshots) == 0:
-            raise Exception(
+            raise NoDataAvailableError(
                 f"There is no usable start snapshot in the reporting period: {self.period}"
             )
         return snapshots[0]

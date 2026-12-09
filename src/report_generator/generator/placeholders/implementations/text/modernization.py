@@ -115,9 +115,3 @@ def modernization_index(index: int):
 def modernization_system_count():
     """Total number of modernization candidate systems."""
     return len(modernization_data.possible_candidates)
-
-
-@text_placeholder()
-def modernization_customer_name():
-    """Customer name for modernization analysis."""
-    return modernization_data.possible_candidates[0].metadata["customerName"].title()

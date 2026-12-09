@@ -21,6 +21,9 @@ from report_generator.generator.domain.external.epss import epss_data
 from report_generator.generator.domain.portfolio.architecture_portfolio import (
     architecture_portfolio_data,
 )
+from report_generator.generator.domain.portfolio.customer_metadata import (
+    customer_metadata,
+)
 from report_generator.generator.domain.portfolio.maintainability_portfolio import (
     maintainability_portfolio_data,
 )

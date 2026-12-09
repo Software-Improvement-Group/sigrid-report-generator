@@ -12,7 +12,11 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 
-from report_generator.generator.domain import maintainability_data, system_metadata
+from report_generator.generator.domain import (
+    customer_metadata,
+    maintainability_data,
+    system_metadata,
+)
 from report_generator.generator.utils.constants import metadata as metadata_constants
 
 from .base import text_placeholder
@@ -26,8 +30,8 @@ def system_name():
 
 @text_placeholder()
 def customer_name():
-    """The name of the customer as defined in Sigrid, capitalized."""
-    return maintainability_data.customer_name
+    """The display name of the customer as set on the Sigrid portfolio metadata page."""
+    return customer_metadata.display_name
 
 
 @text_placeholder()

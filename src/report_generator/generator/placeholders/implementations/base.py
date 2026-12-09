@@ -23,6 +23,7 @@ from enum import Enum
 
 from report_generator.generator.context.sigrid_api import SigridAPIRequestFailedError
 from report_generator.generator.domain.external.epss import EPSSScoreRetrievalError
+from report_generator.generator.domain.shared.errors import NoDataAvailableError
 from report_generator.generator.placeholders import rendering
 from report_generator.generator.report import Report, ReportType
 
@@ -106,6 +107,9 @@ class Placeholder(ABC):
         except SigridAPIRequestFailedError as e:
             logging.debug(f"Failed to resolve {key}: {e}")
             cls._delete_slide_on_presentation_failure(report, key, reason=e.api_message)
+        except NoDataAvailableError as e:
+            logging.debug(f"No data to resolve {key}: {e}")
+            cls._delete_slide_on_presentation_failure(report, key, reason=str(e))
         except EPSSScoreRetrievalError as e:
             logging.debug(f"Failed to retrieve and/or parse EPSS scores: {e}")
             cls._delete_slide_on_presentation_failure(report, key)

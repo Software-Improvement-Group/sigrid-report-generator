@@ -270,6 +270,32 @@ class TestSigridAPI:
         sigrid_api._request.cache_clear()
         sigrid_api.reset_context()
 
+    def test_verify_access_raises_token_invalid_on_401(self):
+        sigrid_api.reset_context()
+        config._bearer_token = "eyTesttoken12345678"
+        config._customer = "my-customer"
+
+        with patch("requests.request", return_value=self._patch_http_status(401)):
+            sigrid_api._request.cache_clear()
+            with pytest.raises(sigrid_api.SigridTokenInvalidError):
+                sigrid_api.verify_access()
+
+        sigrid_api._request.cache_clear()
+        sigrid_api.reset_context()
+
+    def test_verify_access_raises_on_other_failures(self):
+        sigrid_api.reset_context()
+        config._bearer_token = "eyTesttoken12345678"
+        config._customer = "my-customer"
+
+        with patch("requests.request", return_value=self._patch_http_status(404)):
+            sigrid_api._request.cache_clear()
+            with pytest.raises(sigrid_api.SigridAPIRequestFailedError):
+                sigrid_api.verify_access()
+
+        sigrid_api._request.cache_clear()
+        sigrid_api.reset_context()
+
     def test_token_with_dropped_character_in_payload_is_rejected(self):
         # A character dropped while copying corrupts the JWT payload; this is
         # caught offline before any request is made.

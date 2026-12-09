@@ -15,7 +15,7 @@
 
 import pytest
 
-from report_generator.generator.context.sigrid_api import SigridAPIRequestFailedError
+from report_generator.generator.domain.shared.errors import NoDataAvailableError
 from report_generator.generator.domain.system.maintainability import (
     maintainability_data,
 )
@@ -85,7 +85,7 @@ class TestRefactoringCandidatesTableDuplicationTech:
         mocker.patch.object(
             refactoring_candidates_data, "get_candidates", return_value=[]
         )
-        with pytest.raises(SigridAPIRequestFailedError):
+        with pytest.raises(NoDataAvailableError):
             RefactoringCandidatesTableDuplicationTech.value(4)
 
 
@@ -127,7 +127,7 @@ class TestRefactoringCandidatesTableUnitSizeTech:
         mocker.patch.object(
             refactoring_candidates_data, "get_candidates", return_value=[]
         )
-        with pytest.raises(SigridAPIRequestFailedError):
+        with pytest.raises(NoDataAvailableError):
             RefactoringCandidatesTableUnitSizeTech.value(4)
 
 
@@ -151,7 +151,7 @@ class TestRefactoringCandidatesTableUnitComplexityTech:
         mocker.patch.object(
             refactoring_candidates_data, "get_candidates", return_value=[]
         )
-        with pytest.raises(SigridAPIRequestFailedError):
+        with pytest.raises(NoDataAvailableError):
             RefactoringCandidatesTableUnitComplexityTech.value(1)
 
 
@@ -175,7 +175,7 @@ class TestRefactoringCandidatesTableUnitInterfacingTech:
         mocker.patch.object(
             refactoring_candidates_data, "get_candidates", return_value=[]
         )
-        with pytest.raises(SigridAPIRequestFailedError):
+        with pytest.raises(NoDataAvailableError):
             RefactoringCandidatesTableUnitInterfacingTech.value(4)
 
 
@@ -223,7 +223,7 @@ class TestRefactoringCandidatesTableModuleCouplingTech:
         mocker.patch.object(
             refactoring_candidates_data, "get_candidates", return_value=[]
         )
-        with pytest.raises(SigridAPIRequestFailedError):
+        with pytest.raises(NoDataAvailableError):
             RefactoringCandidatesTableModuleCouplingTech.value(4)
 
 
@@ -261,5 +261,5 @@ class TestRefactoringCandidatesTableComponentIndependenceTech:
         mocker.patch.object(
             refactoring_candidates_data, "get_candidates", return_value=[]
         )
-        with pytest.raises(SigridAPIRequestFailedError):
+        with pytest.raises(NoDataAvailableError):
             RefactoringCandidatesTableComponentIndependenceTech.value(4)

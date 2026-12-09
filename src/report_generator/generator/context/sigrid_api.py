@@ -203,6 +203,18 @@ def get_portfolio_metadata(hide_deactivated: bool = True):
     return _make_request(endpoint)
 
 
+def verify_access() -> None:
+    """Fail fast when the token or customer is rejected, before generating anything.
+    Once this passes, a later empty response means the system has no data, not a bad token."""
+    get_customer_metadata()
+
+
+@_sigrid_api_request(critical=True)
+def get_customer_metadata():
+    endpoint = f"{BASE_ANALYSIS_RESULTS_ENDPOINT}/portfolio-metadata/{config._customer}"
+    return _make_request(endpoint)
+
+
 @_sigrid_api_request(critical=True)
 def get_portfolio_maintainability():
     endpoint = f"{BASE_ANALYSIS_RESULTS_ENDPOINT}/maintainability/{config._customer}"
