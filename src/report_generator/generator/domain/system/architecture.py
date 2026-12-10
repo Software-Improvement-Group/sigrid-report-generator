@@ -16,12 +16,22 @@ from datetime import datetime
 from functools import cached_property
 
 from report_generator.generator.context import sigrid_api
+from report_generator.generator.domain.shared.errors import NoDataAvailableError
+
+
+def _has_architecture_data(data: dict) -> bool:
+    """Sigrid reports a system without an architecture rating as a valid response with
+    all ratings set to 0, not as an error."""
+    return bool(data["ratings"]["architecture"])
 
 
 class ArchitectureData:
     @cached_property
     def data(self):
-        return sigrid_api.get_architecture_findings()
+        data = sigrid_api.get_architecture_findings()
+        if not _has_architecture_data(data):
+            raise NoDataAvailableError("No architecture data available for this system")
+        return data
 
     @cached_property
     def date(self):
