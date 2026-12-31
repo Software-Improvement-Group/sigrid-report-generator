@@ -30,6 +30,21 @@ class _AbstractImage:
     BUNDLE_COLOR = f"#{rendering.pptx.SIG_GREY_COLOR}"
     NA_STAR_COLOR = f"#{rendering.pptx.NA_STAR_COLOR}"
 
+    @classmethod
+    def resolve_pptx(cls, presentation, key, value_cb):
+        """Replace each shape holding `key` with `cls.draw_image` of the value."""
+        shapes = rendering.pptx.find_shapes(presentation, key)
+        if not shapes:
+            return
+        fig_data = value_cb()
+        for shape in shapes:
+            fig = cls.draw_image(
+                width=shape.width.inches,
+                height=shape.height.inches,
+                fig_data=fig_data,
+            )
+            cls.create_and_add_image_to_slide(shape, fig)
+
     @staticmethod
     def create_and_add_image_to_slide(shape_placeholder, fig):
         pos_left = shape_placeholder.left.inches

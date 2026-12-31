@@ -12,6 +12,9 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 
-from .treemaps import placeholders
+from .sankey import placeholders as sankey_placeholders
+from .treemaps import placeholders as treemap_placeholders
+
+placeholders = sankey_placeholders | treemap_placeholders
 
 __all__ = ["placeholders"]

@@ -12,7 +12,8 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 
-from collections import defaultdict
+import logging
+from collections import Counter, defaultdict
 from enum import Enum
 from functools import cached_property
 
@@ -20,6 +21,8 @@ from report_generator.generator.context import sigrid_api
 from report_generator.generator.context.portfolio_filters import (
     filter_data_on_portfolio_arguments,
 )
+from report_generator.generator.domain.portfolio.shared import utils
+from report_generator.generator.domain.shared.errors import NoDataAvailableError
 from report_generator.generator.utils.constants.objectives import CAPABILITIES
 from report_generator.generator.utils.time_series import Period
 
@@ -30,6 +33,61 @@ class ObjectiveStatus(Enum):
     UNCHANGED = "UNCHANGED"
     WORSENED = "WORSENED"
     UNKNOWN = "UNKNOWN"
+
+
+class FlowState(Enum):
+    """Where a system or objective is at one moment. Declared from best to worst."""
+
+    ALL_MET = "ALL_MET"
+    SOME_MET = "SOME_MET"
+    NONE_MET = "NONE_MET"
+    MET = "MET"
+    NOT_MET = "NOT_MET"
+    NEW = "NEW"
+
+
+# Number of systems or objectives per (state at period start, state at period end).
+Flows = dict[tuple[FlowState, FlowState], int]
+
+
+def _objective_state(status: str) -> FlowState | None:
+    if status == "UNKNOWN":
+        return None
+    return FlowState.MET if status == "MET" else FlowState.NOT_MET
+
+
+def _objective_transition(objective: dict, is_new_system: bool) -> tuple:
+    start = (
+        FlowState.NEW
+        if is_new_system
+        else _objective_state(objective["targetMetAtStart"])
+    )
+    return start, _objective_state(objective["targetMetAtEnd"])
+
+
+def _system_state(states: tuple[FlowState, ...]) -> FlowState:
+    if all(state == FlowState.MET for state in states):
+        return FlowState.ALL_MET
+    return FlowState.SOME_MET if FlowState.MET in states else FlowState.NONE_MET
+
+
+def _system_transition(objectives: list[dict], is_new_system: bool) -> tuple:
+    """Both states cover the same objectives, so an UNKNOWN status is not a change."""
+    transitions = [_objective_transition(o, is_new_system) for o in objectives]
+    comparable = [(start, end) for start, end in transitions if start and end]
+    if not comparable:
+        return None, None
+    starts, ends = zip(*comparable, strict=True)
+    start = FlowState.NEW if is_new_system else _system_state(starts)
+    return start, _system_state(ends)
+
+
+def _to_flows(transitions: list[tuple]) -> Flows:
+    known = [(start, end) for start, end in transitions if start and end]
+    if not known:
+        raise NoDataAvailableError("No objectives with a known status.")
+    logging.debug(f"Objective flows without status: {len(transitions) - len(known)}")
+    return dict(Counter(known))
 
 
 class ObjectivesData:
@@ -197,6 +255,29 @@ class ObjectivesData:
                 for capability in self.capabilities
             },
         }
+
+    # Flows between the start and the end of the period. Deactivated systems are
+    # absent: Sigrid does not report their objectives.
+
+    def get_system_flows(self) -> Flows:
+        existing = utils.names_of_systems_existing_at_period_start()
+        transitions = [
+            _system_transition(
+                system["objectives"], system["systemName"] not in existing
+            )
+            for system in self.objectives_evaluation_status
+        ]
+        return _to_flows(transitions)
+
+    def get_capability_flows(self, capability: str) -> Flows:
+        existing = utils.names_of_systems_existing_at_period_start()
+        transitions = [
+            _objective_transition(objective, system["systemName"] not in existing)
+            for system in self.objectives_evaluation_status
+            for objective in system["objectives"]
+            if objective["feature"] == capability
+        ]
+        return _to_flows(transitions)
 
 
 objectives_data = ObjectivesData()

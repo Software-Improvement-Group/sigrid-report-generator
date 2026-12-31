@@ -74,20 +74,6 @@ class _AbstractTreemapPlaceholder(_AbstractParameterizedImagePlaceholder, ABC):
 
 
 class _AbstractPortfolioTreemapPlaceholder(_AbstractTreemapPlaceholder, ABC):
-    @classmethod
-    def resolve_pptx(cls, presentation, key, value_cb):
-        shapes = rendering.pptx.find_shapes(presentation, key)
-        if len(shapes) == 0:
-            return
-        fig_data = value_cb()
-        for shape in shapes:
-            fig = cls.draw_image(
-                width=shape.width.inches,
-                height=shape.height.inches,
-                fig_data=fig_data,
-            )
-            cls.create_and_add_image_to_slide(shape, fig)
-
     @staticmethod
     def create_portfolio():
         res = {}

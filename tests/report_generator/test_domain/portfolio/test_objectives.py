@@ -14,12 +14,16 @@
 
 from unittest.mock import patch
 
+import pytest
+
 from report_generator.generator.context.portfolio_filters import reset_context
 from report_generator.generator.domain.portfolio.objectives import (
+    FlowState,
     ObjectivesData,
     ObjectiveStatus,
     objectives_data,
 )
+from report_generator.generator.domain.shared.errors import NoDataAvailableError
 
 
 class TestObjectivesData:
@@ -241,3 +245,101 @@ class TestObjectivesData:
         assert result["ALL_CAPABILITIES"] == 0
         for capability in objectives_data.capabilities:
             assert result[capability] == 1
+
+
+def _objective(start, end, feature="SECURITY"):
+    return {"feature": feature, "targetMetAtStart": start, "targetMetAtEnd": end}
+
+
+@patch(
+    "report_generator.generator.domain.portfolio.objectives.utils"
+    ".names_of_systems_existing_at_period_start",
+    return_value={"old", "unknown"},
+)
+class TestObjectiveFlows:
+    """Flows between the start and the end of the period."""
+
+    def setup_method(self):
+        self.data = ObjectivesData()
+        self.data.__dict__["objectives_evaluation_status"] = [
+            {
+                "systemName": "old",
+                "objectives": [
+                    _objective("MET", "MET"),
+                    _objective("NOT_MET", "MET", "MAINTAINABILITY"),
+                ],
+            },
+            {"systemName": "added", "objectives": [_objective("UNKNOWN", "NOT_MET")]},
+            {"systemName": "unknown", "objectives": [_objective("UNKNOWN", "MET")]},
+        ]
+
+    def test_system_flows(self, _existing):
+        flows = self.data.get_system_flows()
+
+        assert flows == {
+            (FlowState.SOME_MET, FlowState.ALL_MET): 1,
+            (FlowState.NEW, FlowState.NONE_MET): 1,
+        }
+
+    def test_capability_flows_count_only_that_capability(self, _existing):
+        flows = self.data.get_capability_flows("SECURITY")
+
+        assert flows == {
+            (FlowState.MET, FlowState.MET): 1,
+            (FlowState.NEW, FlowState.NOT_MET): 1,
+        }
+
+    def test_capability_without_objectives_has_no_data(self, _existing):
+        with pytest.raises(NoDataAvailableError):
+            self.data.get_capability_flows("ARCHITECTURE_QUALITY")
+
+    def test_existing_system_with_unknown_start_is_not_counted_as_new(self, _existing):
+        self.data.__dict__["objectives_evaluation_status"] = [
+            {"systemName": "old", "objectives": [_objective("MET", "MET")]},
+            {"systemName": "unknown", "objectives": [_objective("UNKNOWN", "MET")]},
+        ]
+
+        flows = self.data.get_capability_flows("SECURITY")
+
+        assert flows == {(FlowState.MET, FlowState.MET): 1}
+
+    @pytest.mark.parametrize(
+        "statuses, state",
+        [
+            (["MET", "MET"], FlowState.ALL_MET),
+            (["MET", "NOT_MET"], FlowState.SOME_MET),
+            (["NOT_MET", "NOT_MET"], FlowState.NONE_MET),
+            (["MET", "UNKNOWN"], FlowState.ALL_MET),
+            (["NOT_MET", "UNKNOWN"], FlowState.NONE_MET),
+        ],
+    )
+    def test_system_state_ignores_unknown_objectives(self, _existing, statuses, state):
+        self.data.__dict__["objectives_evaluation_status"] = [
+            {"systemName": "old", "objectives": [_objective(s, s) for s in statuses]}
+        ]
+
+        assert self.data.get_system_flows() == {(state, state): 1}
+
+    @pytest.mark.parametrize("start, end", [("UNKNOWN", "MET"), ("MET", "UNKNOWN")])
+    def test_only_unknown_statuses_is_no_data(self, _existing, start, end):
+        self.data.__dict__["objectives_evaluation_status"] = [
+            {"systemName": "old", "objectives": [_objective(start, end)]}
+        ]
+
+        with pytest.raises(NoDataAvailableError):
+            self.data.get_system_flows()
+        with pytest.raises(NoDataAvailableError):
+            self.data.get_capability_flows("SECURITY")
+
+    @pytest.mark.parametrize("start, end", [("UNKNOWN", "NOT_MET"), ("MET", "UNKNOWN")])
+    def test_system_states_compare_the_same_objectives(self, _existing, start, end):
+        self.data.__dict__["objectives_evaluation_status"] = [
+            {
+                "systemName": "old",
+                "objectives": [_objective("MET", "MET"), _objective(start, end)],
+            }
+        ]
+
+        assert self.data.get_system_flows() == {
+            (FlowState.ALL_MET, FlowState.ALL_MET): 1
+        }
