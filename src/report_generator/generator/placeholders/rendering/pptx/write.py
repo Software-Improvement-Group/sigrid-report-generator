@@ -106,6 +106,15 @@ def _fill_row(row, values, column_fonts: dict) -> None:
         replace_paragraph_with_text(
             paragraph, values[col_idx], column_fonts.get(col_idx)
         )
+        if values[col_idx] == "":
+            _remove_runs(paragraph)
+
+
+def _remove_runs(paragraph: _Paragraph) -> None:
+    """An empty run is drawn at the default font size, which stretches the row. Without it
+    the end-of-paragraph properties of the template set the height."""
+    for run in paragraph.runs:
+        run._r.getparent().remove(run._r)
 
 
 def update_table(table: Table, value: list[list[str | int | float | Hyperlink]]):

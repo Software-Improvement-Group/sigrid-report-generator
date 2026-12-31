@@ -230,6 +230,12 @@ def get_objectives_evaluation(period: Period):
     return _make_request(endpoint)
 
 
+@_sigrid_api_request()
+def get_portfolio_objectives():
+    endpoint = f"{BASE_ANALYSIS_RESULTS_ENDPOINT}/objectives/{config._customer}"
+    return _make_request(endpoint)
+
+
 @_sigrid_api_request(with_system=True, critical=True)
 def get_maintainability_ratings(system, include_tech_stats: bool = True):
     endpoint = f"{BASE_ANALYSIS_RESULTS_ENDPOINT}/maintainability/{config._customer}/{system}?technologyStats={str(include_tech_stats).lower()}"

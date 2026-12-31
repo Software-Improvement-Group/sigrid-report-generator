@@ -1664,6 +1664,17 @@ class TestMaintainabilityPortfolioHelpers:
 
         assert existed_at_end_date(system, "2024-12-31") is False
 
+    def test_existed_at_end_date_true_for_never_analysed_system(self):
+        """Without any maintainability history there is no evidence it was added later."""
+        system = {"system": "security-only", "allRatings": []}
+
+        assert existed_at_end_date(system, "2024-12-31") is True
+
+    def test_existed_at_end_date_uses_allratings_without_head_entry(self):
+        system = {"allRatings": [{"maintainabilityDate": "2025-02-01"}]}
+
+        assert existed_at_end_date(system, "2024-12-31") is False
+
     def test_average_delta_returns_end_minus_start(self):
         """average_delta is the end-of-period minus start-of-period weighted average."""
         stats_obj = MaintainabilityPortfolioStats()

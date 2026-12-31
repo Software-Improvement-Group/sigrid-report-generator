@@ -23,14 +23,15 @@ def parse_date(s):
 
 
 def existed_at_end_date(system, end_date):
+    """A system without any maintainability date is not known to be new, so it existed."""
     end_dt = parse_date(end_date)
-    dates = [r["maintainabilityDate"] for r in system.get("allRatings", [])]
-    dates.append(system["maintainabilityDate"])  # head entry date
-    return any(parse_date(d) <= end_dt for d in dates)
+    snapshots = [*system.get("allRatings", []), system]
+    dates = [d for s in snapshots if (d := s.get("maintainabilityDate"))]
+    return not dates or any(parse_date(d) <= end_dt for d in dates)
 
 
 def names_of_systems_existing_at_period_start() -> set[str]:
-    """Names of systems with maintainability history on or before the reporting period start."""
+    """Names of systems not known to have been added after the reporting period start."""
     period_start = sigrid_api.get_period()[0]
     systems = sigrid_api.get_portfolio_maintainability()["systems"]
     return {s["system"] for s in systems if existed_at_end_date(s, period_start)}
