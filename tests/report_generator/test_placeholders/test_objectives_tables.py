@@ -15,7 +15,7 @@
 import pytest
 from pptx import Presentation
 
-from report_generator.generator.domain.portfolio.objective_targets import (
+from report_generator.generator.domain.portfolio.objectives.listing import (
     ObjectiveTarget,
 )
 from report_generator.generator.placeholders.formatting.objectives import (

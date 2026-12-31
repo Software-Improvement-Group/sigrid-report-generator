@@ -16,7 +16,9 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from report_generator.generator.context import sigrid_api
-from report_generator.generator.domain.portfolio.objectives import objectives_data
+from report_generator.generator.domain.portfolio.objectives.shared import (
+    ObjectivesBase,
+)
 from report_generator.generator.domain.shared.errors import NoDataAvailableError
 from report_generator.generator.utils.constants.objectives import (
     CAPABILITIES,
@@ -121,14 +123,13 @@ def _require(objectives: list[dict]) -> list[dict]:
     return objectives
 
 
-class ObjectiveTargetsData:
+class ObjectivesListingData(ObjectivesBase):
     """The objectives that apply at the end of the period."""
 
-    @staticmethod
-    def _objectives(capabilities) -> list[dict]:
+    def _objectives(self, capabilities) -> list[dict]:
         return [
             objective
-            for system in objectives_data.objectives_evaluation_status
+            for system in self.objectives_evaluation_status
             for objective in system["objectives"]
             if objective["feature"] in capabilities
         ]
@@ -181,4 +182,4 @@ class ObjectiveTargetsData:
         }
 
 
-objective_targets_data = ObjectiveTargetsData()
+objectives_listing_data = ObjectivesListingData()

@@ -15,7 +15,7 @@
 from abc import ABC
 from collections import Counter
 
-from report_generator.generator.domain import objective_targets_data
+from report_generator.generator.domain import objectives_listing_data
 from report_generator.generator.placeholders.formatting.objectives import (
     format_scope,
     format_target,
@@ -106,7 +106,7 @@ class ObjectivesOverviewTable(ParameterizedPlaceholder, _ObjectivesTable):
 
     @classmethod
     def value(cls, capability):
-        return objective_targets_data.get_targets((capability,))
+        return objectives_listing_data.get_targets((capability,))
 
     @classmethod
     def _format(cls, rows: list) -> TableMatrix:
@@ -132,7 +132,7 @@ class ObjectivesCapabilityTable(ParameterizedPlaceholder, _ObjectivesTable):
 
     @classmethod
     def value(cls, capability):
-        return objective_targets_data.get_capability_objectives(capability)
+        return objectives_listing_data.get_capability_objectives(capability)
 
     @classmethod
     def _labels(cls, rows):

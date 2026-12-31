@@ -13,8 +13,8 @@
 #  limitations under the License.
 
 from report_generator.generator.domain import (
-    objective_targets_data,
     objectives_data,
+    objectives_listing_data,
 )
 from report_generator.generator.placeholders.formatting.objectives import (
     format_system_only_targets,
@@ -40,7 +40,7 @@ def objectives_period_end():
 
 
 def _system_only_footnote(capabilities) -> str:
-    rows = objective_targets_data.get_system_only_targets(capabilities)
+    rows = objectives_listing_data.get_system_only_targets(capabilities)
     return format_system_only_targets(rows)
 
 

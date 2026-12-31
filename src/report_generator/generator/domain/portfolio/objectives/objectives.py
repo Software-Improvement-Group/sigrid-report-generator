@@ -21,18 +21,14 @@ from report_generator.generator.context import sigrid_api
 from report_generator.generator.context.portfolio_filters import (
     filter_data_on_portfolio_arguments,
 )
+from report_generator.generator.domain.portfolio.objectives.shared import (
+    ObjectivesBase,
+    ObjectiveStatus,
+    objective_status,
+)
 from report_generator.generator.domain.portfolio.shared import utils
 from report_generator.generator.domain.shared.errors import NoDataAvailableError
 from report_generator.generator.utils.constants.objectives import CAPABILITIES
-from report_generator.generator.utils.time_series import Period
-
-
-class ObjectiveStatus(Enum):
-    MET = "MET"
-    IMPROVED = "IMPROVED"
-    UNCHANGED = "UNCHANGED"
-    WORSENED = "WORSENED"
-    UNKNOWN = "UNKNOWN"
 
 
 class FlowState(Enum):
@@ -90,42 +86,9 @@ def _to_flows(transitions: list[tuple]) -> Flows:
     return dict(Counter(known))
 
 
-class ObjectivesData:
+class ObjectivesData(ObjectivesBase):
     def __init__(self):
         self.capabilities = CAPABILITIES
-
-    @cached_property
-    def periods(self):
-        return Period.for_last_year_months()
-
-    @cached_property
-    def comparison_period(self):
-        period = sigrid_api.get_period()
-        return Period(period[0], period[1])
-
-    @staticmethod
-    @filter_data_on_portfolio_arguments(data_tag="systems", system_tag="systemName")
-    def _get_filtered_objectives_evaluation_for_period(period):
-        return sigrid_api.get_objectives_evaluation(period)
-
-    @cached_property
-    def objectives_evaluation_trend(self):
-        return [
-            (
-                period,
-                ObjectivesData._get_filtered_objectives_evaluation_for_period(period)[
-                    "systems"
-                ],
-            )
-            for period in self.periods
-        ]
-
-    @cached_property
-    def objectives_evaluation_status(self):
-        period = self.comparison_period
-        return ObjectivesData._get_filtered_objectives_evaluation_for_period(period)[
-            "systems"
-        ]
 
     @cached_property
     def teams(self):
@@ -191,26 +154,11 @@ class ObjectivesData:
         for system in evaluations:
             for objective_evaluation in system["objectives"]:
                 if capability is None or objective_evaluation["feature"] == capability:
-                    if self.determine_system_status(objective_evaluation) == status:
+                    if objective_status(objective_evaluation) == status:
                         with_status += 1
                     total += 1
 
         return with_status * 100.0 / total if total > 0 else 0
-
-    @staticmethod
-    def determine_system_status(objective_evaluation):
-        if objective_evaluation["targetMetAtEnd"] == "UNKNOWN":
-            return ObjectiveStatus.UNKNOWN
-        elif objective_evaluation["targetMetAtEnd"] == "MET":
-            return ObjectiveStatus.MET
-        elif objective_evaluation["delta"] == "IMPROVING":
-            return ObjectiveStatus.IMPROVED
-        elif objective_evaluation["delta"] == "DETERIORATING":
-            return ObjectiveStatus.WORSENED
-        elif objective_evaluation["delta"] == "SIMILAR":
-            return ObjectiveStatus.UNCHANGED
-        else:
-            return ObjectiveStatus.UNKNOWN
 
     @staticmethod
     def filter_system_evaluations(evaluation, system_names):

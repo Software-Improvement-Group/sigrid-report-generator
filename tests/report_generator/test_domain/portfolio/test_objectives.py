@@ -17,11 +17,14 @@ from unittest.mock import patch
 import pytest
 
 from report_generator.generator.context.portfolio_filters import reset_context
-from report_generator.generator.domain.portfolio.objectives import (
+from report_generator.generator.domain.portfolio.objectives.objectives import (
     FlowState,
     ObjectivesData,
-    ObjectiveStatus,
     objectives_data,
+)
+from report_generator.generator.domain.portfolio.objectives.shared import (
+    ObjectiveStatus,
+    objective_status,
 )
 from report_generator.generator.domain.shared.errors import NoDataAvailableError
 
@@ -50,47 +53,47 @@ class TestObjectivesData:
 
         objectives_data.capabilities = self._original_capabilities
 
-    @patch("report_generator.generator.domain.portfolio.objectives.sigrid_api")
-    def test_determine_system_status_met(self, mock_sigrid_api):
-        """Test that determine_system_status returns MET when target is met."""
+    @patch("report_generator.generator.domain.portfolio.objectives.shared.sigrid_api")
+    def test_objective_status_met(self, mock_sigrid_api):
+        """Test that objective_status returns MET when target is met."""
         objective = {"targetMetAtEnd": "MET", "delta": "SIMILAR"}
 
-        status = ObjectivesData.determine_system_status(objective)
+        status = objective_status(objective)
         assert status == ObjectiveStatus.MET
 
-    @patch("report_generator.generator.domain.portfolio.objectives.sigrid_api")
-    def test_determine_system_status_improved(self, mock_sigrid_api):
-        """Test that determine_system_status returns IMPROVED when improving."""
+    @patch("report_generator.generator.domain.portfolio.objectives.shared.sigrid_api")
+    def test_objective_status_improved(self, mock_sigrid_api):
+        """Test that objective_status returns IMPROVED when improving."""
         objective = {"targetMetAtEnd": "NOT_MET", "delta": "IMPROVING"}
 
-        status = ObjectivesData.determine_system_status(objective)
+        status = objective_status(objective)
         assert status == ObjectiveStatus.IMPROVED
 
-    @patch("report_generator.generator.domain.portfolio.objectives.sigrid_api")
-    def test_determine_system_status_worsened(self, mock_sigrid_api):
-        """Test that determine_system_status returns WORSENED when deteriorating."""
+    @patch("report_generator.generator.domain.portfolio.objectives.shared.sigrid_api")
+    def test_objective_status_worsened(self, mock_sigrid_api):
+        """Test that objective_status returns WORSENED when deteriorating."""
         objective = {"targetMetAtEnd": "NOT_MET", "delta": "DETERIORATING"}
 
-        status = ObjectivesData.determine_system_status(objective)
+        status = objective_status(objective)
         assert status == ObjectiveStatus.WORSENED
 
-    @patch("report_generator.generator.domain.portfolio.objectives.sigrid_api")
-    def test_determine_system_status_unchanged(self, mock_sigrid_api):
-        """Test that determine_system_status returns UNCHANGED when similar."""
+    @patch("report_generator.generator.domain.portfolio.objectives.shared.sigrid_api")
+    def test_objective_status_unchanged(self, mock_sigrid_api):
+        """Test that objective_status returns UNCHANGED when similar."""
         objective = {"targetMetAtEnd": "NOT_MET", "delta": "SIMILAR"}
 
-        status = ObjectivesData.determine_system_status(objective)
+        status = objective_status(objective)
         assert status == ObjectiveStatus.UNCHANGED
 
-    @patch("report_generator.generator.domain.portfolio.objectives.sigrid_api")
-    def test_determine_system_status_unknown(self, mock_sigrid_api):
-        """Test that determine_system_status returns UNKNOWN for unknown states."""
+    @patch("report_generator.generator.domain.portfolio.objectives.shared.sigrid_api")
+    def test_objective_status_unknown(self, mock_sigrid_api):
+        """Test that objective_status returns UNKNOWN for unknown states."""
         objective = {"targetMetAtEnd": "UNKNOWN", "delta": "SIMILAR"}
 
-        status = ObjectivesData.determine_system_status(objective)
+        status = objective_status(objective)
         assert status == ObjectiveStatus.UNKNOWN
 
-    @patch("report_generator.generator.domain.portfolio.objectives.sigrid_api")
+    @patch("report_generator.generator.domain.portfolio.objectives.shared.sigrid_api")
     def test_filter_system_evaluations(self, mock_sigrid_api):
         """Test that filter_system_evaluations filters systems correctly."""
         evaluation = [
@@ -107,7 +110,7 @@ class TestObjectivesData:
         assert filtered[0]["systemName"] == "system1"
         assert filtered[1]["systemName"] == "system3"
 
-    @patch("report_generator.generator.domain.portfolio.objectives.sigrid_api")
+    @patch("report_generator.generator.domain.portfolio.objectives.shared.sigrid_api")
     def test_get_portfolio_percentage_with_no_objectives(self, mock_sigrid_api):
         """Test that get_portfolio_percentage returns 0 when no objectives exist."""
         evaluations = [{"systemName": "system1", "objectives": []}]
@@ -118,7 +121,7 @@ class TestObjectivesData:
 
         assert percentage == 0
 
-    @patch("report_generator.generator.domain.portfolio.objectives.sigrid_api")
+    @patch("report_generator.generator.domain.portfolio.objectives.shared.sigrid_api")
     def test_get_portfolio_percentage_calculates_correctly(self, mock_sigrid_api):
         """Test that get_portfolio_percentage calculates percentage correctly."""
         evaluations = [
@@ -156,7 +159,7 @@ class TestObjectivesData:
         )
         assert abs(improved_percentage - 33.333333) < 0.01
 
-    @patch("report_generator.generator.domain.portfolio.objectives.sigrid_api")
+    @patch("report_generator.generator.domain.portfolio.objectives.shared.sigrid_api")
     def test_objectives_coverage_no_systems(self, mock_sigrid_api):
         """Return correct result when portfolio is empty."""
         objectives_data.capabilities = [
@@ -177,7 +180,7 @@ class TestObjectivesData:
         for capability in objectives_data.capabilities:
             assert result[capability] == 0
 
-    @patch("report_generator.generator.domain.portfolio.objectives.sigrid_api")
+    @patch("report_generator.generator.domain.portfolio.objectives.shared.sigrid_api")
     def test_objectives_coverage_all_capabilities(self, mock_sigrid_api):
         """All systems have objectives set for all capabilities."""
         objectives_data.capabilities = [
@@ -213,7 +216,7 @@ class TestObjectivesData:
         for capability in objectives_data.capabilities:
             assert result[capability] == 2
 
-    @patch("report_generator.generator.domain.portfolio.objectives.sigrid_api")
+    @patch("report_generator.generator.domain.portfolio.objectives.shared.sigrid_api")
     def test_objectives_coverage_mixed_capabilities(self, mock_sigrid_api):
         """Mixed systems with partial objectives coverage."""
         objectives_data.capabilities = [
@@ -252,7 +255,7 @@ def _objective(start, end, feature="SECURITY"):
 
 
 @patch(
-    "report_generator.generator.domain.portfolio.objectives.utils"
+    "report_generator.generator.domain.portfolio.objectives.objectives.utils"
     ".names_of_systems_existing_at_period_start",
     return_value={"old", "unknown"},
 )

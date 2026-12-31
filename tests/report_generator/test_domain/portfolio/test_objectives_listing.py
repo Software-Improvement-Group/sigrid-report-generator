@@ -16,14 +16,16 @@ from unittest.mock import patch
 
 import pytest
 
-from report_generator.generator.domain import objectives_data
-from report_generator.generator.domain.portfolio.objective_targets import (
-    ObjectiveTargetsData,
+from report_generator.generator.domain.portfolio.objectives.listing import (
+    ObjectivesListingData,
+)
+from report_generator.generator.domain.portfolio.objectives.shared import (
+    ObjectivesBase,
 )
 from report_generator.generator.domain.shared.errors import NoDataAvailableError
 
 ALL = ("MAINTAINABILITY", "ARCHITECTURE_QUALITY", "OPEN_SOURCE_HEALTH", "SECURITY")
-MODULE = "report_generator.generator.domain.portfolio.objective_targets"
+MODULE = "report_generator.generator.domain.portfolio.objectives.listing"
 
 
 def _objective(target, parent_id=None, met="NOT_MET", feature="MAINTAINABILITY"):
@@ -41,7 +43,7 @@ def _objective(target, parent_id=None, met="NOT_MET", feature="MAINTAINABILITY")
 @pytest.fixture
 def evaluation():
     systems = []
-    with patch.dict(objectives_data.__dict__, objectives_evaluation_status=systems):
+    with patch.object(ObjectivesBase, "objectives_evaluation_status", systems):
         yield lambda *objectives: systems.extend(
             {"systemName": f"system{i}", "objectives": [objective]}
             for i, objective in enumerate(objectives)
@@ -51,7 +53,7 @@ def evaluation():
 def test_system_objectives_are_one_row_whatever_their_targets(evaluation):
     evaluation(_objective(2.0, met="MET"), _objective(5.0))
 
-    [row] = ObjectiveTargetsData().get_system_only_targets(ALL)
+    [row] = ObjectivesListingData().get_system_only_targets(ALL)
 
     assert row.is_system_specific
     assert (row.systems, row.met_ratio) == (2, 0.5)
@@ -65,7 +67,7 @@ def test_targets_are_merged_and_listed_from_strict_to_lenient(evaluation):
         _objective(3.5),
     )
 
-    rows = ObjectiveTargetsData().get_targets(ALL)
+    rows = ObjectivesListingData().get_targets(ALL)
 
     assert [(row.target, row.systems) for row in rows] == [
         (4.0, 1),
@@ -81,7 +83,7 @@ def test_severity_targets_are_listed_from_strict_to_lenient(evaluation):
         _objective("INFORMATION", parent_id=3, feature="SECURITY"),
     )
 
-    rows = ObjectiveTargetsData().get_targets(ALL)
+    rows = ObjectivesListingData().get_targets(ALL)
 
     assert [row.target for row in rows] == ["NONE", "INFORMATION", "HIGH"]
 
@@ -91,7 +93,7 @@ def test_types_without_a_portfolio_target_are_kept_out_of_the_overview(evaluatio
         _objective(3.0, parent_id=1),
         _objective(2.0, feature="SECURITY"),
     )
-    data = ObjectiveTargetsData()
+    data = ObjectivesListingData()
 
     assert [row.capability for row in data.get_targets(ALL)] == ["MAINTAINABILITY"]
     assert [row.capability for row in data.get_system_only_targets(ALL)] == ["SECURITY"]
@@ -103,7 +105,7 @@ def test_maintainability_is_listed_above_architecture(evaluation):
         _objective(3.0, parent_id=2),
     )
 
-    rows = ObjectiveTargetsData().get_targets(ALL)
+    rows = ObjectivesListingData().get_targets(ALL)
 
     assert [row.capability for row in rows] == [
         "MAINTAINABILITY",
@@ -115,7 +117,7 @@ def test_reliability_is_left_out(evaluation):
     evaluation(_objective("LOW", parent_id=1, feature="RELIABILITY"))
 
     with pytest.raises(NoDataAvailableError):
-        ObjectiveTargetsData().get_targets(ALL)
+        ObjectivesListingData().get_targets(ALL)
 
 
 @patch(f"{MODULE}.sigrid_api")
@@ -135,7 +137,7 @@ def test_capability_rows_follow_the_priority_order_with_system_specific_last(
         _objective(3.0, parent_id=1, feature="SECURITY"),
     )
 
-    rows = ObjectiveTargetsData().get_capability_objectives("MAINTAINABILITY")
+    rows = ObjectivesListingData().get_capability_objectives("MAINTAINABILITY")
 
     assert [row.conditions for row in rows] == [
         {"lifecyclePhase": ["EOL"]},
