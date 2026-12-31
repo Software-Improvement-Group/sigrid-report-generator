@@ -36,6 +36,9 @@ from report_generator.generator.domain.portfolio.modernization import modernizat
 from report_generator.generator.domain.portfolio.npr_5333_functional_suitability_portfolio import (
     npr_5333_functional_suitability_portfolio_data,
 )
+from report_generator.generator.domain.portfolio.objective_targets import (
+    objective_targets_data,
+)
 from report_generator.generator.domain.portfolio.objectives import objectives_data
 from report_generator.generator.domain.portfolio.osh_portfolio import osh_portfolio_data
 from report_generator.generator.domain.portfolio.portfolio_filter_info import (

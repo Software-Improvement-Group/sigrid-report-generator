@@ -17,6 +17,7 @@ import inspect
 from . import (
     functional_suitability_top_systems,
     maintainability_top_systems,
+    objectives,
     refactoring_candidates,
     reliability_findings,
     security_findings,
@@ -28,6 +29,7 @@ _all_implementations = {
     **reliability_findings.__dict__,
     **maintainability_top_systems.__dict__,
     **functional_suitability_top_systems.__dict__,
+    **objectives.__dict__,
 }
 
 _placeholders_map = {
