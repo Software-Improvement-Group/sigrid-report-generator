@@ -33,7 +33,6 @@ keywords = [
 dependencies = [
     "pyyaml>=6.0.3",
     "click>=8.4.2",
-    "pillow>=13.0.0",
     "lxml>=6.1.0",
     "python-pptx>=1.0.2",
     "python-docx>=1.2.0",
