@@ -53,6 +53,16 @@ def _filtered_evaluation(period):
     return sigrid_api.get_objectives_evaluation(period)
 
 
+def objectives_of(evaluations: list[dict], capability: str | None) -> list[dict]:
+    """The objectives of one capability, or of all of them if none is given."""
+    return [
+        objective
+        for system in evaluations
+        for objective in system["objectives"]
+        if capability is None or objective["feature"] == capability
+    ]
+
+
 class ObjectivesBase:
     """The objective evaluations, limited to the systems selected by the filters."""
 

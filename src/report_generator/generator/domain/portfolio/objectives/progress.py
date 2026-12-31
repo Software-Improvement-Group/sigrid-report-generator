@@ -18,17 +18,8 @@ from report_generator.generator.domain.portfolio.objectives.shared import (
     ObjectivesBase,
     ObjectiveStatus,
     objective_status,
+    objectives_of,
 )
-
-
-def _objectives_of(evaluations: list[dict], capability: str | None) -> list[dict]:
-    """The objectives of one capability, or of all of them if none is given."""
-    return [
-        objective
-        for system in evaluations
-        for objective in system["objectives"]
-        if capability is None or objective["feature"] == capability
-    ]
 
 
 def _share_met(objectives: list[dict], moment: str) -> float:
@@ -74,7 +65,7 @@ class ProgressSigridData(ObjectivesBase):
     def get_portfolio_percentage(self, evaluations, capability):
         """Shares of the objectives that were already met, improved, worsened and the
         rest, comparing the start of the period with its end."""
-        selected = _objectives_of(evaluations, capability)
+        selected = objectives_of(evaluations, capability)
         at_start = _share_met(selected, "targetMetAtStart")
         at_end = _share_met(selected, "targetMetAtEnd")
         already_met = min(at_start, at_end)

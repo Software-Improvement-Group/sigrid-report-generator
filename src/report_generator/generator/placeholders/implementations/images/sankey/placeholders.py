@@ -31,7 +31,7 @@ from report_generator.generator.utils.constants.objectives import CAPABILITIES
 class _SankeyImage(_AbstractImage):
     @classmethod
     def draw_image(cls, width, height, fig_data):
-        return draw_sankey(width, height, fig_data)
+        return draw_sankey((width, height), fig_data)
 
 
 class ObjectivesSystemsSankeyPlaceholder(Placeholder, _SankeyImage):

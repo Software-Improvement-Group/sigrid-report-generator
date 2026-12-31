@@ -34,7 +34,7 @@ def close_figures():
 
 
 def _draw(flows):
-    return draw_sankey(8, 4, flows).axes[0]
+    return draw_sankey((8, 4), flows).axes[0]
 
 
 def _texts(ax):

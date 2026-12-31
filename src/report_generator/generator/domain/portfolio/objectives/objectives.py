@@ -25,6 +25,7 @@ from report_generator.generator.domain.portfolio.objectives.shared import (
     ObjectivesBase,
     ObjectiveStatus,
     objective_status,
+    objectives_of,
 )
 from report_generator.generator.domain.portfolio.shared import utils
 from report_generator.generator.domain.shared.errors import NoDataAvailableError
@@ -67,10 +68,15 @@ def _system_state(states: tuple[FlowState, ...]) -> FlowState:
     return FlowState.SOME_MET if FlowState.MET in states else FlowState.NONE_MET
 
 
-def _system_transition(objectives: list[dict], is_new_system: bool) -> tuple:
-    """Both states cover the same objectives, so an UNKNOWN status is not a change."""
+def _comparable_transitions(objectives: list[dict], is_new_system: bool) -> list:
+    """Leave out objectives with an UNKNOWN status, so that it is not a change."""
     transitions = [_objective_transition(o, is_new_system) for o in objectives]
-    comparable = [(start, end) for start, end in transitions if start and end]
+    return [(start, end) for start, end in transitions if start and end]
+
+
+def _system_transition(objectives: list[dict], is_new_system: bool) -> tuple:
+    """Both states cover the same objectives."""
+    comparable = _comparable_transitions(objectives, is_new_system)
     if not comparable:
         return None, None
     starts, ends = zip(*comparable, strict=True)
@@ -148,17 +154,8 @@ class ObjectivesData(ObjectivesBase):
         return series
 
     def get_portfolio_percentage(self, evaluations, capability, status):
-        with_status = 0
-        total = 0
-
-        for system in evaluations:
-            for objective_evaluation in system["objectives"]:
-                if capability is None or objective_evaluation["feature"] == capability:
-                    if objective_status(objective_evaluation) == status:
-                        with_status += 1
-                    total += 1
-
-        return with_status * 100.0 / total if total > 0 else 0
+        statuses = [objective_status(o) for o in objectives_of(evaluations, capability)]
+        return statuses.count(status) * 100.0 / len(statuses) if statuses else 0
 
     @staticmethod
     def filter_system_evaluations(evaluation, system_names):
@@ -177,29 +174,13 @@ class ObjectivesData(ObjectivesBase):
 
     @cached_property
     def objectives_coverage(self):
-        list_system_obj = self._compute_list_system_objectives()
-        total_systems = len(list_system_obj)
-
-        if total_systems == 0:
-            return {
-                "TOTAL": 0,
-                "ALL_CAPABILITIES": 0,
-                **{capability: 0 for capability in self.capabilities},
-            }
-
-        all_capabilities = sum(
-            1
-            for system in list_system_obj
-            if all(capability in system for capability in self.capabilities)
-        )
-
+        systems = self._compute_list_system_objectives()
+        everything = set(self.capabilities)
         return {
-            "TOTAL": total_systems,
-            "ALL_CAPABILITIES": all_capabilities,
+            "TOTAL": len(systems),
+            "ALL_CAPABILITIES": sum(everything <= system for system in systems),
             **{
-                capability: (
-                    sum(1 for system in list_system_obj if capability in system)
-                )
+                capability: sum(capability in system for system in systems)
                 for capability in self.capabilities
             },
         }

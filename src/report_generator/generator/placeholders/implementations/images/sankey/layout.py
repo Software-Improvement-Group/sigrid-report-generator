@@ -46,20 +46,30 @@ class Layout:
     ribbons: list[Ribbon]
 
 
-def _stack(keys, flows, side, heights):
+def _stack(column, heights):
     """Place the nodes of one column and, within each node, its ribbons."""
     nodes, ribbon_tops, top = [], {}, 0.0
-    for key in keys:
-        own = [pair for pair in flows if pair[side] == key]
+    for key, own in column.items():
         if not own:
             continue
         offset = top
         for pair in own:
             ribbon_tops[pair] = offset
             offset += heights[pair]
-        nodes.append(Node(key, sum(flows[p] for p in own), top, offset - top))
+        nodes.append(Node(key, sum(own.values()), top, offset - top))
         top = offset + NODE_GAP
     return nodes, ribbon_tops
+
+
+def _flows_per_node(order, flows):
+    """For the source and for the target column, the flows of each node."""
+    return [
+        {
+            key: {pair: count for pair, count in flows.items() if pair[side] == key}
+            for key in order
+        }
+        for side in (0, 1)
+    ]
 
 
 def _in_order(counts, order):
@@ -87,8 +97,9 @@ def compute_layout(counts: dict[tuple, int], order: list) -> Layout:
     """Lay out `counts` per (source, target); `order` is the top to bottom node order."""
     flows = _in_order(counts, order)
     heights = _ribbon_heights(flows)
-    sources, source_tops = _stack(order, flows, 0, heights)
-    targets, target_tops = _stack(order, flows, 1, heights)
+    source_column, target_column = _flows_per_node(order, flows)
+    sources, source_tops = _stack(source_column, heights)
+    targets, target_tops = _stack(target_column, heights)
     ribbons = [
         Ribbon(*pair, count, source_tops[pair], target_tops[pair], heights[pair])
         for pair, count in flows.items()

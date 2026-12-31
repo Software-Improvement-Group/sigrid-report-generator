@@ -57,6 +57,14 @@ _START = _Column(-_BAR_WIDTH, -_LABEL_OFFSET, "right")
 _END = _Column(1, 1 + _LABEL_OFFSET, "left")
 
 
+class _Label(NamedTuple):
+    x: float
+    y: float
+    text: str
+    align: str
+    size: int = _FONT_SIZE
+
+
 def _ribbon_color(source: FlowState, target: FlowState) -> str:
     order = list(FlowState)
     if source in (target, FlowState.NEW):
@@ -64,63 +72,67 @@ def _ribbon_color(source: FlowState, target: FlowState) -> str:
     return _GREEN if order.index(target) < order.index(source) else _RED
 
 
-def _draw_ribbon(ax, ribbon):
-    t = np.linspace(0, 1, 100)
-    ease = t * t * (3 - 2 * t)
-    top = ribbon.source_top + (ribbon.target_top - ribbon.source_top) * ease
-    ax.fill_between(
-        t,
-        top,
-        top + ribbon.height,
-        color=_ribbon_color(ribbon.source, ribbon.target),
-        alpha=0.45,
-        linewidth=0,
-    )
-    # Next to the source, where ribbons have not crossed yet.
-    _write(
-        ax, (0.04, ribbon.source_top + ribbon.height / 2), str(ribbon.count), ha="left"
-    )
+class _Canvas:
+    """The axes a diagram is drawn on."""
 
+    def __init__(self, size: tuple[float, float]):
+        self.figure = plt.figure(figsize=size, dpi=200)
+        self._ax = self.figure.add_axes((0, 0, 1, 1))
+        self._ax.set_xlim(-0.2, 1.2)
+        self._ax.set_ylim(1, -0.1)
+        self._ax.axis("off")
 
-def _draw_nodes(ax, nodes, column: _Column):
-    for node in nodes:
-        label, color = _NODE_STYLES[node.key]
-        ax.add_patch(
-            plt.Rectangle(
-                (column.bar_left, node.top), _BAR_WIDTH, node.height, color=color
-            )
+    def draw_ribbon(self, ribbon):
+        t = np.linspace(0, 1, 100)
+        ease = t * t * (3 - 2 * t)
+        top = ribbon.source_top + (ribbon.target_top - ribbon.source_top) * ease
+        self._ax.fill_between(
+            t,
+            top,
+            top + ribbon.height,
+            color=_ribbon_color(ribbon.source, ribbon.target),
+            alpha=0.45,
+            linewidth=0,
         )
-        middle = node.top + node.height / 2
-        _write(ax, (column.label_x, middle), f"{label}\n{node.count}", ha=column.align)
+        # Next to the source, where ribbons have not crossed yet.
+        middle = ribbon.source_top + ribbon.height / 2
+        self._write(_Label(0.04, middle, str(ribbon.count), "left"))
+
+    def draw_nodes(self, nodes, column: _Column):
+        for node in nodes:
+            label, color = _NODE_STYLES[node.key]
+            corner = (column.bar_left, node.top)
+            self._ax.add_patch(
+                plt.Rectangle(corner, _BAR_WIDTH, node.height, color=color)
+            )
+            middle = node.top + node.height / 2
+            text = f"{label}\n{node.count}"
+            self._write(_Label(column.label_x, middle, text, column.align))
+
+    def draw_captions(self):
+        size = _FONT_SIZE + 1
+        self._write(_Label(0, -0.06, "Start of period", "left", size))
+        self._write(_Label(1, -0.06, "End of period", "right", size))
+
+    def _write(self, label: _Label):
+        self._ax.text(
+            label.x,
+            label.y,
+            label.text,
+            ha=label.align,
+            va="center",
+            color=_TEXT,
+            fontsize=label.size,
+        )
 
 
-def _write(ax, position, text, **style):
-    ax.text(
-        *position, text, va="center", color=_TEXT, **{"fontsize": _FONT_SIZE} | style
-    )
-
-
-def _create_canvas(width: float, height: float):
-    fig = plt.figure(figsize=(width, height), dpi=200)
-    ax = fig.add_axes((0, 0, 1, 1))
-    ax.set_xlim(-0.2, 1.2)
-    ax.set_ylim(1, -0.1)
-    ax.axis("off")
-    return fig, ax
-
-
-def _draw_captions(ax):
-    _write(ax, (0, -0.06), "Start of period", ha="left", fontsize=_FONT_SIZE + 1)
-    _write(ax, (1, -0.06), "End of period", ha="right", fontsize=_FONT_SIZE + 1)
-
-
-def draw_sankey(width: float, height: float, flows: Flows):
-    """A figure of `width` x `height` inches."""
+def draw_sankey(size: tuple[float, float], flows: Flows):
+    """A figure of `size` (width, height) inches."""
     layout = compute_layout(flows, list(FlowState))
-    fig, ax = _create_canvas(width, height)
+    canvas = _Canvas(size)
     for ribbon in layout.ribbons:
-        _draw_ribbon(ax, ribbon)
-    _draw_nodes(ax, layout.sources, _START)
-    _draw_nodes(ax, layout.targets, _END)
-    _draw_captions(ax)
-    return fig
+        canvas.draw_ribbon(ribbon)
+    canvas.draw_nodes(layout.sources, _START)
+    canvas.draw_nodes(layout.targets, _END)
+    canvas.draw_captions()
+    return canvas.figure
